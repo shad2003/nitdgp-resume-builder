@@ -19,6 +19,7 @@ import {
   LayoutGrid,
   Lock,
   LogOut,
+  MessageSquarePlus,
   Plus,
   RotateCcw,
   ShieldCheck,
@@ -31,6 +32,7 @@ import { useResumeStore } from '../../store/useResumeStore';
 import { isVerifiedUser, useAuthStore } from '../../store/useAuthStore';
 import { usePwaInstall } from '../../hooks/usePwaInstall';
 import { PwaInstallGuideModal } from '../ui/PwaInstallGuideModal';
+import { FeedbackModal } from '../FeedbackModal';
 import {
   ModularSection,
   RailTab,
@@ -124,6 +126,7 @@ export const EditorDrawer: React.FC<EditorDrawerProps> = ({
   const [newSecTitle, setNewSecTitle] = useState('');
   const [newSecType, setNewSecType] = useState<SectionType>('entries');
   const [confirmReset, setConfirmReset] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -1831,6 +1834,14 @@ export const EditorDrawer: React.FC<EditorDrawerProps> = ({
               )}
               <button
                 type="button"
+                onClick={() => setFeedbackOpen(true)}
+                className="w-full py-2 rounded-lg border border-[#334155] bg-[#090D16] hover:border-violet-500/60 text-xs font-medium text-slate-200 hover:text-white flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <MessageSquarePlus className="w-3.5 h-3.5 text-violet-400" />
+                Report a Bug / Feedback
+              </button>
+              <button
+                type="button"
                 onClick={() => {
                   void logout();
                 }}
@@ -1873,6 +1884,14 @@ export const EditorDrawer: React.FC<EditorDrawerProps> = ({
                 Install App
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => setFeedbackOpen(true)}
+              className="w-full py-2 rounded-lg border border-[#334155] bg-[#090D16] hover:border-violet-500/60 text-xs font-medium text-slate-200 hover:text-white flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <MessageSquarePlus className="w-3.5 h-3.5 text-violet-400" />
+              Report a Bug / Feedback
+            </button>
           </div>
         )}
       </div>
@@ -1881,6 +1900,11 @@ export const EditorDrawer: React.FC<EditorDrawerProps> = ({
         open={guideOpen}
         isIosSafari={isIosSafari}
         onClose={closeGuide}
+      />
+
+      <FeedbackModal
+        open={feedbackOpen}
+        onClose={() => setFeedbackOpen(false)}
       />
     </div>
   );

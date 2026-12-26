@@ -18,6 +18,7 @@ import { useAuthStore } from '../store/useAuthStore';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 import { PwaInstallGuideModal } from '../components/ui/PwaInstallGuideModal';
+import { FeedbackModal } from '../components/FeedbackModal';
 
 const FEATURES = [
   {
@@ -87,6 +88,7 @@ export const LandingPage: React.FC = () => {
   const user = useAuthStore((s) => s.user);
   const { isInstalled, isIosSafari, guideOpen, triggerInstall, closeGuide } =
     usePwaInstall();
+  const [feedbackOpen, setFeedbackOpen] = React.useState(false);
 
   return (
     <div className="min-h-screen bg-[#090D16] text-slate-100 flex flex-col">
@@ -452,7 +454,17 @@ export const LandingPage: React.FC = () => {
       <footer className="border-t border-[#1E293B] bg-[#090D16] py-5">
         <div className="max-w-7xl mx-auto px-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
           <span>NIT DGP Resume Builder — Official A4 CV Studio</span>
-          <span>Pure A4 sheets • Local draft backup • Google Cloud Sync</span>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <span>Pure A4 sheets • Local draft backup • Google Cloud Sync</span>
+            <span className="hidden sm:inline text-slate-700">•</span>
+            <button
+              type="button"
+              onClick={() => setFeedbackOpen(true)}
+              className="text-slate-400 hover:text-violet-400 underline underline-offset-2 transition-colors cursor-pointer"
+            >
+              Report a Bug / Feedback
+            </button>
+          </div>
         </div>
       </footer>
 
@@ -460,6 +472,11 @@ export const LandingPage: React.FC = () => {
         open={guideOpen}
         isIosSafari={isIosSafari}
         onClose={closeGuide}
+      />
+
+      <FeedbackModal
+        open={feedbackOpen}
+        onClose={() => setFeedbackOpen(false)}
       />
     </div>
   );

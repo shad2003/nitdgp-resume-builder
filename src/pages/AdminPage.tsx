@@ -7,18 +7,30 @@ import {
   AlertCircle,
   ArrowLeft,
   BarChart3,
+  Bug,
+  CheckCircle2,
   CreditCard,
   Database,
   ExternalLink,
   LayoutGrid,
+  Lightbulb,
   Loader2,
+  MessageSquare,
   RefreshCw,
   ShieldCheck,
+  Trash2,
 } from 'lucide-react';
 import nitdgpLogo from '../assets/NIT_Durgapur_Logo.png';
 import { db } from '../lib/firebase';
 import { isVerifiedUser, useAuthStore } from '../store/useAuthStore';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
+import {
+  deleteFeedbackItem,
+  FeedbackItem,
+  FeedbackType,
+  listFeedbackItems,
+  updateFeedbackStatus,
+} from '../services/feedback';
 
 const GA_MEASUREMENT_ID =
   (import.meta.env.VITE_FIREBASE_MEASUREMENT_ID as string | undefined) ||
@@ -52,6 +64,19 @@ function formatMetricValue(value: unknown): string {
   return JSON.stringify(value);
 }
 
+type AdminTab = 'overview' | 'feedback';
+
+function typeBadgeClasses(type: FeedbackType): string {
+  switch (type) {
+    case 'Bug Report':
+      return 'bg-rose-500/15 border-rose-500/40 text-rose-300';
+    case 'Feature Request':
+      return 'bg-violet-600/20 border-violet-500/40 text-violet-300';
+    default:
+      return 'bg-slate-800 border-[#334155] text-slate-300';
+  }
+}
+
 export const AdminPage: React.FC = () => {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
@@ -59,11 +84,17 @@ export const AdminPage: React.FC = () => {
   const authLoading = useAuthStore((s) => s.loading);
   const refreshAuthClaims = useAuthStore((s) => s.refreshAuthClaims);
 
+  const [activeTab, setActiveTab] = useState<AdminTab>('overview');
   const [metricsLoading, setMetricsLoading] = useState(false);
   const [metricsError, setMetricsError] = useState<string | null>(null);
   const [metricsSummary, setMetricsSummary] =
     useState<AppMetricsSummary | null>(null);
   const [refreshingClaims, setRefreshingClaims] = useState(false);
+
+  const [feedbackItems, setFeedbackItems] = useState<FeedbackItem[]>([]);
+  const [feedbackLoading, setFeedbackLoading] = useState(false);
+  const [feedbackError, setFeedbackError] = useState<string | null>(null);
+  const [busyFeedbackId, setBusyFeedbackId] = useState<string | null>(null);
 
   // Redirect unauthenticated users only after Firebase auth + claims finish loading
   useEffect(() => {
@@ -100,11 +131,67 @@ export const AdminPage: React.FC = () => {
     }
   }, [user, isAdmin]);
 
+  const fetchFeedback = useCallback(async () => {
+    if (!isVerifiedUser(user) || !isAdmin) return;
+    setFeedbackLoading(true);
+    setFeedbackError(null);
+    try {
+      const items = await listFeedbackItems();
+      setFeedbackItems(items);
+    } catch (err) {
+      if (err instanceof FirebaseError && err.code === 'permission-denied') {
+        setFeedbackError(
+          'Permission denied reading feedback. Ensure the updated firestore.rules is published and your token has the admin claim.'
+        );
+      } else {
+        setFeedbackError(
+          err instanceof Error ? err.message : 'Unable to fetch feedback items.'
+        );
+      }
+    } finally {
+      setFeedbackLoading(false);
+    }
+  }, [user, isAdmin]);
+
   useEffect(() => {
     if (!authLoading && user && isAdmin) {
       void fetchMetricsSummary();
+      void fetchFeedback();
     }
-  }, [authLoading, user, isAdmin, fetchMetricsSummary]);
+  }, [authLoading, user, isAdmin, fetchMetricsSummary, fetchFeedback]);
+
+  const handleToggleFeedbackStatus = async (item: FeedbackItem) => {
+    const nextStatus = item.status === 'resolved' ? 'new' : 'resolved';
+    setBusyFeedbackId(item.id);
+    setFeedbackError(null);
+    try {
+      await updateFeedbackStatus(item.id, nextStatus);
+      setFeedbackItems((prev) =>
+        prev.map((f) => (f.id === item.id ? { ...f, status: nextStatus } : f))
+      );
+    } catch (err) {
+      setFeedbackError(
+        err instanceof Error ? err.message : 'Failed to update status.'
+      );
+    } finally {
+      setBusyFeedbackId(null);
+    }
+  };
+
+  const handleDeleteFeedback = async (id: string) => {
+    setBusyFeedbackId(id);
+    setFeedbackError(null);
+    try {
+      await deleteFeedbackItem(id);
+      setFeedbackItems((prev) => prev.filter((f) => f.id !== id));
+    } catch (err) {
+      setFeedbackError(
+        err instanceof Error ? err.message : 'Failed to delete feedback item.'
+      );
+    } finally {
+      setBusyFeedbackId(null);
+    }
+  };
 
   const handleRefreshClaims = async () => {
     setRefreshingClaims(true);
@@ -112,6 +199,7 @@ export const AdminPage: React.FC = () => {
     setRefreshingClaims(false);
     if (updatedAdmin) {
       void fetchMetricsSummary();
+      void fetchFeedback();
     }
   };
 
@@ -222,20 +310,56 @@ export const AdminPage: React.FC = () => {
 
       {/* Main Content */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-5 py-10 space-y-6">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold text-white tracking-tight">
-            Admin Operations Shell
-          </h1>
-          <p className="text-xs text-slate-400 max-w-2xl leading-relaxed">
-            Privacy-safe operational view backed by Firebase Custom Claims. This
-            dashboard never queries or lists individual{' '}
-            <code className="text-slate-300">users</code> or{' '}
-            <code className="text-slate-300">users/{'{uid}'}/resumes</code>{' '}
-            documents.
-          </p>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="text-2xl font-bold text-white tracking-tight">
+              Admin Operations Shell
+            </h1>
+            <p className="text-xs text-slate-400 max-w-2xl leading-relaxed">
+              Privacy-safe operational view backed by Firebase Custom Claims.
+              This dashboard never queries or lists individual{' '}
+              <code className="text-slate-300">users</code> or{' '}
+              <code className="text-slate-300">users/{'{uid}'}/resumes</code>{' '}
+              documents.
+            </p>
+          </div>
+
+          {/* Admin Tabs */}
+          <div className="flex items-center bg-[#090D16] border border-[#1E293B] rounded-xl p-1 gap-1">
+            <button
+              type="button"
+              onClick={() => setActiveTab('overview')}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                activeTab === 'overview'
+                  ? 'bg-violet-600 text-white'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <BarChart3 className="w-3.5 h-3.5" />
+              Overview
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('feedback')}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                activeTab === 'feedback'
+                  ? 'bg-violet-600 text-white'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Bug className="w-3.5 h-3.5" />
+              Feedback &amp; Bugs
+              {feedbackItems.filter((f) => f.status === 'new').length > 0 && (
+                <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-rose-500/25 border border-rose-500/40 text-[10px] font-mono text-rose-200 leading-none">
+                  {feedbackItems.filter((f) => f.status === 'new').length}
+                </span>
+              )}
+            </button>
+          </div>
         </div>
 
-        {/* Cards Grid */}
+        {activeTab === 'overview' ? (
+        /* Cards Grid */
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {/* Card 1: Traffic & Active Users (GA4) */}
           <section className="rounded-2xl border border-[#1E293B] bg-[#0F172A] p-5 flex flex-col justify-between gap-5">
@@ -381,6 +505,153 @@ export const AdminPage: React.FC = () => {
             </div>
           </section>
         </div>
+        ) : (
+        /* Feedback & Bugs Tab */
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs text-slate-400">
+              Showing {feedbackItems.length}{' '}
+              {feedbackItems.length === 1 ? 'submission' : 'submissions'} •{' '}
+              {feedbackItems.filter((f) => f.status === 'new').length} open
+            </div>
+            <button
+              type="button"
+              disabled={feedbackLoading}
+              onClick={() => void fetchFeedback()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#1E293B] bg-[#0F172A] hover:border-violet-500/50 text-xs font-medium text-slate-200 transition-colors disabled:opacity-50"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 text-violet-400 ${
+                  feedbackLoading ? 'animate-spin' : ''
+                }`}
+              />
+              Refresh
+            </button>
+          </div>
+
+          {feedbackError && (
+            <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3.5 flex items-start gap-2 text-xs text-rose-200 leading-relaxed">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
+              <span>{feedbackError}</span>
+            </div>
+          )}
+
+          {feedbackLoading && feedbackItems.length === 0 ? (
+            <div className="rounded-2xl border border-[#1E293B] bg-[#0F172A] p-8 flex items-center justify-center gap-2 text-xs text-slate-400">
+              <Loader2 className="w-4 h-4 animate-spin text-violet-400" />
+              Loading feedback submissions…
+            </div>
+          ) : feedbackItems.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-[#334155] bg-[#0F172A] p-10 text-center space-y-1.5">
+              <MessageSquare className="w-6 h-6 text-slate-500 mx-auto" />
+              <p className="text-sm font-semibold text-white">
+                No feedback submissions yet
+              </p>
+              <p className="text-xs text-slate-400">
+                Bug reports, feature requests, and general feedback sent by
+                users will appear here.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {feedbackItems.map((item) => {
+                const isBusy = busyFeedbackId === item.id;
+                const TypeIcon =
+                  item.type === 'Bug Report'
+                    ? Bug
+                    : item.type === 'Feature Request'
+                      ? Lightbulb
+                      : MessageSquare;
+                return (
+                  <article
+                    key={item.id}
+                    className={`rounded-2xl border bg-[#0F172A] p-5 space-y-3.5 transition-colors ${
+                      item.status === 'resolved'
+                        ? 'border-[#1E293B] opacity-80'
+                        : 'border-[#334155]'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[10.5px] font-semibold ${typeBadgeClasses(
+                            item.type
+                          )}`}
+                        >
+                          <TypeIcon className="w-3 h-3" />
+                          {item.type}
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10.5px] font-mono uppercase ${
+                            item.status === 'resolved'
+                              ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
+                              : 'bg-amber-500/15 border-amber-500/35 text-amber-300'
+                          }`}
+                        >
+                          {item.status === 'resolved' && (
+                            <CheckCircle2 className="w-3 h-3" />
+                          )}
+                          {item.status}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void handleToggleFeedbackStatus(item)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#334155] bg-[#090D16] hover:border-violet-500/60 text-[11px] font-medium text-slate-200 hover:text-white transition-colors disabled:opacity-50 cursor-pointer"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                          {item.status === 'resolved' ? 'New' : 'Resolved'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void handleDeleteFeedback(item.id)}
+                          aria-label="Delete feedback"
+                          title="Delete feedback"
+                          className="p-1.5 rounded-lg border border-[#1E293B] bg-[#090D16] text-slate-400 hover:text-rose-400 hover:border-rose-500/40 transition-colors disabled:opacity-50 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <p className="text-sm text-slate-100 whitespace-pre-wrap leading-relaxed">
+                      {item.message}
+                    </p>
+
+                    <div className="pt-2 border-t border-[#1E293B] flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-400">
+                      <span>
+                        <strong className="text-slate-300 font-medium">
+                          Reply:
+                        </strong>{' '}
+                        {item.email || 'Anonymous'}
+                      </span>
+                      <span className="font-mono">
+                        <strong className="text-slate-300 font-sans font-medium">
+                          Route:
+                        </strong>{' '}
+                        {item.route}
+                      </span>
+                      <span>
+                        <strong className="text-slate-300 font-medium">
+                          Time:
+                        </strong>{' '}
+                        {new Date(item.createdAt).toLocaleString()}
+                      </span>
+                    </div>
+                    <p className="text-[10.5px] font-mono text-slate-500 break-words">
+                      Device: {item.device}
+                    </p>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+        )}
       </main>
     </div>
   );

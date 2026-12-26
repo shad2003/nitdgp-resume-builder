@@ -10,6 +10,7 @@ import {
   FileText,
   Loader2,
   LogOut,
+  MessageSquarePlus,
   Pencil,
   Plus,
   ShieldCheck,
@@ -21,6 +22,7 @@ import { isVerifiedUser, useAuthStore } from '../store/useAuthStore';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 import { PwaInstallGuideModal } from '../components/ui/PwaInstallGuideModal';
+import { FeedbackModal } from '../components/FeedbackModal';
 import { useResumeStore } from '../store/useResumeStore';
 import { SAMPLE_RESUME } from '../data/sampleResume';
 import {
@@ -63,6 +65,7 @@ export const DashboardPage: React.FC = () => {
       }
     }
   );
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   const dismissInstallBanner = () => {
     setInstallBannerDismissed(true);
@@ -268,7 +271,17 @@ export const DashboardPage: React.FC = () => {
             </div>
           </Link>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => setFeedbackOpen(true)}
+              aria-label="Feedback / Report Bug"
+              title="Feedback / Report Bug"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-[#1E293B] bg-[#0F172A] hover:border-violet-500/50 text-xs font-medium text-slate-300 hover:text-white transition-colors cursor-pointer"
+            >
+              <MessageSquarePlus className="w-3.5 h-3.5 text-violet-400 shrink-0" />
+              <span className="hidden sm:inline">Feedback / Report Bug</span>
+            </button>
             <ThemeToggle />
             {isVerifiedUser(user) && isAdmin && (
               <Link
@@ -685,6 +698,11 @@ export const DashboardPage: React.FC = () => {
         open={guideOpen}
         isIosSafari={isIosSafari}
         onClose={closeGuide}
+      />
+
+      <FeedbackModal
+        open={feedbackOpen}
+        onClose={() => setFeedbackOpen(false)}
       />
     </div>
   );
