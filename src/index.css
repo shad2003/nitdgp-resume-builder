@@ -1,0 +1,468 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans);
+  }
+}
+
+/* Theme tokens (Dark default + high-contrast Light mode, print isolated) */
+:root,
+html.dark {
+  color-scheme: dark;
+  --studio-bg-app: #090d16;
+  --studio-bg-page: #0b0f19;
+  --studio-bg-canvas: #0b1020;
+  --studio-bg-panel: #0f172a;
+  --studio-bg-card: #111827;
+  --studio-bg-subtle: #1e293b;
+  --studio-border: #1e293b;
+  --studio-border-strong: #334155;
+  --studio-text-primary: #f8fafc;
+  --studio-text-secondary: #e2e8f0;
+  --studio-text-body: #cbd5e1;
+  --studio-text-muted: #94a3b8;
+  --studio-text-faint: #64748b;
+  --studio-scroll-thumb: #334155;
+  --studio-scroll-thumb-hover: #475569;
+}
+
+html.light {
+  color-scheme: light;
+  --studio-bg-app: #f1f5f9;
+  --studio-bg-page: #f8fafc;
+  --studio-bg-canvas: #e2e8f0;
+  --studio-bg-panel: #ffffff;
+  --studio-bg-card: #f1f5f9;
+  --studio-bg-subtle: #e2e8f0;
+  --studio-border: #cbd5e1;
+  --studio-border-strong: #94a3b8;
+  --studio-text-primary: #0f172a;
+  --studio-text-secondary: #1e293b;
+  --studio-text-body: #334155;
+  --studio-text-muted: #475569;
+  --studio-text-faint: #64748b;
+  --studio-scroll-thumb: #94a3b8;
+  --studio-scroll-thumb-hover: #64748b;
+}
+
+/* Studio scrollbars (no bright white tracks or corner grips in dark mode) */
+.studio-scroll,
+.studio-textarea {
+  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: var(--studio-scroll-thumb) transparent;
+}
+
+html.light .studio-scroll,
+html.light .studio-textarea {
+  color-scheme: light;
+}
+
+.studio-scroll::-webkit-scrollbar,
+.studio-textarea::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.studio-scroll::-webkit-scrollbar-track,
+.studio-textarea::-webkit-scrollbar-track {
+  background: transparent;
+}
+.studio-scroll::-webkit-scrollbar-thumb,
+.studio-textarea::-webkit-scrollbar-thumb {
+  background: var(--studio-scroll-thumb);
+  border-radius: 9999px;
+}
+.studio-scroll::-webkit-scrollbar-thumb:hover,
+.studio-textarea::-webkit-scrollbar-thumb:hover {
+  background: var(--studio-scroll-thumb-hover);
+}
+.studio-scroll::-webkit-scrollbar-corner,
+.studio-textarea::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Screen-only Light Mode token remapping (strictly isolated from @media print & A4 paper) */
+@media screen {
+  html.light body {
+    background-color: var(--studio-bg-app);
+    color: var(--studio-text-primary);
+  }
+
+  /* Surfaces */
+  html.light .bg-\[\#090D16\] {
+    background-color: var(--studio-bg-app) !important;
+  }
+  html.light .bg-\[\#090D16\]\/85 {
+    background-color: rgba(248, 250, 252, 0.9) !important;
+  }
+  html.light .bg-\[\#090D16\]\/90 {
+    background-color: rgba(248, 250, 252, 0.94) !important;
+  }
+  html.light .bg-\[\#0B0F19\] {
+    background-color: var(--studio-bg-page) !important;
+  }
+  html.light .bg-\[\#0B1020\] {
+    background-color: var(--studio-bg-canvas) !important;
+  }
+  html.light .bg-\[\#0B1020\]\/70 {
+    background-color: rgba(248, 250, 252, 0.95) !important;
+  }
+  html.light .bg-\[\#0F172A\] {
+    background-color: var(--studio-bg-panel) !important;
+  }
+  html.light .bg-\[\#0F172A\]\/95 {
+    background-color: rgba(255, 255, 255, 0.95) !important;
+  }
+  html.light .bg-\[\#0F172A\]\/80 {
+    background-color: rgba(255, 255, 255, 0.94) !important;
+  }
+  html.light .bg-\[\#0F172A\]\/60 {
+    background-color: rgba(241, 245, 249, 0.85) !important;
+  }
+  html.light .bg-\[\#111827\] {
+    background-color: var(--studio-bg-card) !important;
+  }
+  html.light .bg-\[\#1E293B\],
+  html.light .bg-\[\#1E293B\]\/80 {
+    background-color: var(--studio-bg-subtle) !important;
+  }
+  html.light .bg-slate-800,
+  html.light .bg-slate-800\/90,
+  html.light .bg-slate-900,
+  html.light .bg-slate-900\/80,
+  html.light .bg-slate-900\/90 {
+    background-color: #f1f5f9 !important;
+  }
+
+  /* Hover surfaces */
+  html.light .hover\:bg-slate-800:hover,
+  html.light .hover\:bg-slate-800\/40:hover,
+  html.light .hover\:bg-slate-800\/50:hover,
+  html.light .hover\:bg-slate-800\/70:hover,
+  html.light .hover\:bg-slate-800\/80:hover,
+  html.light .hover\:bg-slate-800\/90:hover,
+  html.light .hover\:bg-slate-700\/80:hover {
+    background-color: #e2e8f0 !important;
+  }
+
+  /* Borders & dividers */
+  html.light .border-\[\#1E293B\] {
+    border-color: var(--studio-border) !important;
+  }
+  html.light .border-\[\#334155\],
+  html.light .border-slate-700 {
+    border-color: var(--studio-border-strong) !important;
+  }
+  html.light .divide-\[\#1E293B\] > :not(:first-child) {
+    border-color: var(--studio-border) !important;
+  }
+
+  /* Text colors (high contrast in Light Mode, preserving white on filled action buttons) */
+  html.light .text-slate-100,
+  html.light .text-slate-200 {
+    color: var(--studio-text-primary) !important;
+  }
+  html.light .text-slate-300 {
+    color: var(--studio-text-body) !important;
+  }
+  html.light .text-slate-400 {
+    color: var(--studio-text-muted) !important;
+  }
+  html.light .text-slate-500 {
+    color: var(--studio-text-faint) !important;
+  }
+  html.light .placeholder\:text-slate-500::placeholder {
+    color: #94a3b8 !important;
+  }
+
+  /* Accent ink readability on light surfaces */
+  html.light .text-violet-300,
+  html.light .text-violet-200 {
+    color: #6d28d9 !important;
+  }
+  html.light .text-violet-400 {
+    color: #7c3aed !important;
+  }
+  html.light .text-indigo-300 {
+    color: #4338ca !important;
+  }
+  html.light .text-emerald-400 {
+    color: #047857 !important;
+  }
+  html.light .text-amber-300 {
+    color: #b45309 !important;
+  }
+  html.light .text-rose-200,
+  html.light .text-rose-300 {
+    color: #be123c !important;
+  }
+
+  /* Headings & neutral links with text-white switch cleanly to dark ink */
+  html.light .text-white {
+    color: var(--studio-text-primary) !important;
+  }
+
+  /* Keep button hover text high contrast on neutral controls */
+  html.light .hover\:text-white:hover,
+  html.light .hover\:text-slate-100:hover,
+  html.light .hover\:text-slate-200:hover {
+    color: #0f172a !important;
+  }
+  html.light .hover\:text-violet-200:hover,
+  html.light .hover\:text-violet-300:hover {
+    color: #5b21b6 !important;
+  }
+  html.light .hover\:text-rose-300:hover {
+    color: #9f1239 !important;
+  }
+
+  /* Guaranteed crisp white ink on solid accent/destructive buttons & photo hover overlays */
+  html.light .bg-violet-600,
+  html.light .bg-violet-600 *,
+  html.light .bg-violet-500,
+  html.light .bg-violet-500 *,
+  html.light .bg-violet-600:hover,
+  html.light .bg-violet-500:hover,
+  html.light .bg-rose-600,
+  html.light .bg-rose-600 *,
+  html.light .bg-rose-600:hover,
+  html.light .bg-emerald-600,
+  html.light .bg-emerald-600 *,
+  html.light .bg-indigo-600,
+  html.light .bg-indigo-600 *,
+  html.light .group\/photo .bg-black\/45,
+  html.light .group\/photo .bg-black\/45 *,
+  html.light .group\/photo .bg-black\/75,
+  html.light .group\/photo .bg-black\/75 *,
+  html.light .hover\:bg-violet-700:hover,
+  html.light .hover\:bg-violet-700:hover * {
+    color: #ffffff !important;
+  }
+
+  /* Refined paper shadow on light desk canvas */
+  html.light .a4-sheet {
+    box-shadow:
+      0 20px 44px -14px rgba(15, 23, 42, 0.22),
+      0 0 0 1px rgba(15, 23, 42, 0.08);
+  }
+
+  /* Lighter overlay selection tint inside light-mode inputs */
+  html.light .live-overlay-input-dark::selection {
+    background: rgba(124, 58, 237, 0.22);
+    color: transparent;
+  }
+}
+
+/* A4 Paper Sheet — strict 210mm x 297mm with reserved footer clearance & zero clipping */
+.a4-sheet {
+  width: 210mm;
+  height: 297mm;
+  background-color: #ffffff;
+  color: #111827;
+  box-sizing: border-box;
+  position: relative;
+  overflow: visible;
+  padding: 11mm 13mm 28mm 13mm; /* bottom 28mm reserved: ~10mm cushion + 18mm locked TnP footer */
+  box-shadow:
+    0 24px 60px -12px rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(255, 255, 255, 0.06);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Pinned institutional footer sitting inside the bottom 18mm band */
+.a4-footer {
+  position: absolute;
+  left: 13mm;
+  right: 13mm;
+  bottom: 0;
+  height: 18mm;
+  display: flex;
+  align-items: center;
+  background-color: #ffffff;
+  user-select: none;
+  pointer-events: none;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Crisp native selection tint for transparent-text live-overlay editors */
+.live-overlay-input::selection {
+  background: rgba(124, 58, 237, 0.24);
+  color: transparent;
+}
+.live-overlay-input-dark::selection {
+  background: rgba(124, 58, 237, 0.42);
+  color: transparent;
+}
+
+/* Strict monochrome academic table styling */
+.edu-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  background-color: #ffffff;
+  color: #000000;
+}
+
+.edu-table tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.edu-table th,
+.edu-table td {
+  background-color: #ffffff;
+  color: #000000;
+  border: 1px solid #000000;
+  padding: 2.5px 5px;
+  line-height: 1.25;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Keep atomic blocks unbroken in print */
+.resume-atomic-item {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+/* Print Styles — output strictly pure A4 sheets (Page 1..N) with zero clipping */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  html,
+  body,
+  #root {
+    height: auto !important;
+    min-height: 0 !important;
+    width: 210mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    overflow: visible !important;
+    position: static !important;
+    display: block !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print,
+  header.no-print,
+  nav.no-print,
+  aside.no-print,
+  [role="separator"],
+  .print-placeholder,
+  .print-empty-hide {
+    display: none !important;
+    opacity: 0 !important;
+    color: transparent !important;
+  }
+
+  input::placeholder,
+  textarea::placeholder,
+  [contenteditable]:empty::before,
+  [data-placeholder]:empty::before {
+    color: transparent !important;
+    content: none !important;
+    opacity: 0 !important;
+  }
+
+  .print-shell,
+  .print-body,
+  .print-canvas,
+  .print-stack-outer,
+  .print-zoom-wrapper {
+    height: auto !important;
+    min-height: 0 !important;
+    width: 210mm !important;
+    max-width: 210mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+    position: static !important;
+    display: block !important;
+    transform: none !important;
+    zoom: 1 !important;
+    gap: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .resume-page,
+  .print-page-slot {
+    width: 210mm !important;
+    height: 297mm !important;
+    min-height: 297mm !important;
+    max-height: 297mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: block !important;
+    box-shadow: none !important;
+    border: none !important;
+    transform: none !important;
+    zoom: 1 !important;
+    position: relative !important;
+    overflow: hidden !important;
+    page-break-after: always !important;
+    break-after: page !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .resume-page:last-child,
+  .print-page-slot:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+
+  .a4-sheet {
+    width: 210mm !important;
+    height: 297mm !important;
+    box-sizing: border-box !important;
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    transform: none !important;
+    zoom: 1 !important;
+    position: relative !important;
+    overflow: hidden !important;
+    padding: 11mm 13mm 28mm 13mm !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .a4-footer {
+    position: absolute !important;
+    left: 13mm !important;
+    right: 13mm !important;
+    bottom: 0 !important;
+    height: 18mm !important;
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
