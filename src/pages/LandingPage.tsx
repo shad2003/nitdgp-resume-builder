@@ -4,6 +4,7 @@ import {
   ArrowRight,
   CheckCircle2,
   Cloud,
+  Download,
   FileStack,
   HelpCircle,
   LayoutGrid,
@@ -15,6 +16,8 @@ import {
 import nitdgpLogo from '../assets/NIT_Durgapur_Logo.png';
 import { useAuthStore } from '../store/useAuthStore';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
+import { usePwaInstall } from '../hooks/usePwaInstall';
+import { PwaInstallGuideModal } from '../components/ui/PwaInstallGuideModal';
 
 const FEATURES = [
   {
@@ -48,20 +51,20 @@ const HOW_IT_WORKS = [
   {
     step: '01',
     icon: LayoutGrid,
-    title: 'Start from a template',
+    title: 'Start from a clean template',
     desc: 'Open the pre-formatted NIT Durgapur A4 CV template with Education tables and standard sections ready to go.',
   },
   {
     step: '02',
     icon: PenLine,
-    title: 'Edit live on A4',
-    desc: 'Click any heading, table cell, or bullet directly on the sheet. Customize fonts, spacing, bold text, and links.',
+    title: 'Live A4 sync & drag-to-reorder',
+    desc: 'Click any heading, table cell, or bullet directly on the sheet. Customize fonts, spacing, and drag sections effortlessly.',
   },
   {
     step: '03',
     icon: Printer,
-    title: 'Export TnP-ready PDF',
-    desc: 'Download a crisp, print-perfect multi-page A4 PDF with clean margins, zero watermarks, and zero clipping.',
+    title: 'One-click placement PDF',
+    desc: 'Export a crisp, print-perfect multi-page A4 PDF with clean margins, zero watermarks, and zero clipping.',
   },
 ];
 
@@ -82,6 +85,8 @@ const FAQS = [
 
 export const LandingPage: React.FC = () => {
   const user = useAuthStore((s) => s.user);
+  const { isInstalled, isIosSafari, guideOpen, triggerInstall, closeGuide } =
+    usePwaInstall();
 
   return (
     <div className="min-h-screen bg-[#090D16] text-slate-100 flex flex-col">
@@ -154,36 +159,44 @@ export const LandingPage: React.FC = () => {
             <div className="lg:col-span-7 space-y-6">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-violet-500/30 bg-violet-600/10 text-violet-300 text-xs font-medium">
                 <span className="text-sm leading-none">❖</span>
-                Built for National Institute of Technology Durgapur
+                Built for NIT Durgapur Placements
               </div>
 
               <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-white leading-[1.1]">
-                Build your official{' '}
+                Placement prep is hard.{' '}
                 <span className="bg-gradient-to-r from-violet-400 to-indigo-300 bg-clip-text text-transparent">
-                  NIT Durgapur CV
-                </span>{' '}
-                without Canva box-fixing.
+                  Your resume shouldn’t be.
+                </span>
               </h1>
 
               <p className="text-base sm:text-lg text-slate-400 max-w-2xl leading-relaxed">
-                Build crisp, TnP-ready NIT Durgapur resumes in minutes. Edit
-                directly on the A4 page, customise bullets and sections
-                effortlessly, and export print-perfect PDFs—with Light &amp;
-                Dark modes.
+                Stop fighting Word tables and broken margins. Edit with live A4
+                preview, auto-pagination, and the official NIT Durgapur
+                format—then export a crisp PDF ready for TnP.
               </p>
 
-              <div className="flex flex-wrap items-center gap-4 pt-1">
+              <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
                   to="/builder"
                   className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-sm font-semibold text-white transition-all shadow-xl shadow-violet-950/60"
                 >
-                  Open Resume Builder
+                  Start Building — Free
                   <ArrowRight className="w-4 h-4" />
                 </Link>
-                <span className="text-xs text-slate-400">
-                  No sign-up needed • Auto-saved to browser • Print-to-PDF ready
-                </span>
+                {!isInstalled && (
+                  <button
+                    type="button"
+                    onClick={() => void triggerInstall()}
+                    className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl border border-[#334155] bg-[#0F172A] hover:border-violet-500/60 text-sm font-semibold text-slate-200 hover:text-white transition-colors cursor-pointer"
+                  >
+                    <Download className="w-4 h-4 text-violet-400" />
+                    Install App
+                  </button>
+                )}
               </div>
+              <p className="text-xs font-medium text-slate-400">
+                Official A4 &amp; TnP Layout • No Watermarks • Instant PDF Export
+              </p>
 
               {/* Quick mobile auth link */}
               <div className="sm:hidden pt-1">
@@ -338,6 +351,33 @@ export const LandingPage: React.FC = () => {
           </div>
         </section>
 
+        {/* 3-Step Horizontal Feature Row directly below the Hero */}
+        <section className="max-w-7xl mx-auto px-5 pb-12">
+          <div className="grid md:grid-cols-3 gap-4">
+            {HOW_IT_WORKS.map(({ step, icon: Icon, title, desc }) => (
+              <div
+                key={step}
+                className="rounded-xl border border-[#1E293B] bg-[#0F172A] p-5 flex items-start gap-4 hover:border-violet-500/45 transition-colors shadow-sm"
+              >
+                <div className="shrink-0 w-10 h-10 rounded-xl bg-violet-600/15 border border-violet-500/30 flex items-center justify-center">
+                  <Icon className="w-4 h-4 text-violet-400" />
+                </div>
+                <div className="min-w-0 space-y-1">
+                  <span className="font-mono text-[10.5px] font-semibold text-violet-400">
+                    STEP {step}
+                  </span>
+                  <h2 className="text-sm font-semibold text-slate-100">
+                    {title}
+                  </h2>
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    {desc}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
         {/* Trust Banner */}
         <section className="max-w-7xl mx-auto px-5 pb-12">
           <div className="rounded-2xl border border-[#1E293B] bg-[#0F172A] px-5 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
@@ -382,38 +422,6 @@ export const LandingPage: React.FC = () => {
           </div>
         </section>
 
-        {/* 3-Step How It Works Strip */}
-        <section className="max-w-7xl mx-auto px-5 pb-14">
-          <div className="border-t border-[#1E293B] pt-12">
-            <h2 className="text-xl font-bold text-white tracking-tight mb-6">
-              How it works
-            </h2>
-            <div className="grid md:grid-cols-3 gap-5">
-              {HOW_IT_WORKS.map(({ step, icon: Icon, title, desc }) => (
-                <div
-                  key={step}
-                  className="rounded-xl border border-[#1E293B] bg-[#0F172A] p-5 flex items-start gap-4"
-                >
-                  <div className="shrink-0 w-10 h-10 rounded-xl bg-violet-600/15 border border-violet-500/30 flex items-center justify-center">
-                    <Icon className="w-4 h-4 text-violet-400" />
-                  </div>
-                  <div className="min-w-0 space-y-1">
-                    <span className="font-mono text-[10.5px] font-semibold text-violet-400">
-                      STEP {step}
-                    </span>
-                    <h3 className="text-sm font-semibold text-slate-100">
-                      {title}
-                    </h3>
-                    <p className="text-xs text-slate-400 leading-relaxed">
-                      {desc}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
         {/* Compact 3-Item FAQ */}
         <section className="max-w-7xl mx-auto px-5 pb-20">
           <div className="border-t border-[#1E293B] pt-12">
@@ -447,6 +455,12 @@ export const LandingPage: React.FC = () => {
           <span>Pure A4 sheets • Local draft backup • Google Cloud Sync</span>
         </div>
       </footer>
+
+      <PwaInstallGuideModal
+        open={guideOpen}
+        isIosSafari={isIosSafari}
+        onClose={closeGuide}
+      />
     </div>
   );
 };

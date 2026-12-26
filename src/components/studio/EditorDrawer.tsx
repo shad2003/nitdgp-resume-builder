@@ -8,6 +8,7 @@ import {
   Cloud,
   CloudOff,
   Crop,
+  Download,
   ExternalLink,
   Eye,
   EyeOff,
@@ -28,6 +29,8 @@ import {
 } from 'lucide-react';
 import { useResumeStore } from '../../store/useResumeStore';
 import { isVerifiedUser, useAuthStore } from '../../store/useAuthStore';
+import { usePwaInstall } from '../../hooks/usePwaInstall';
+import { PwaInstallGuideModal } from '../ui/PwaInstallGuideModal';
 import {
   ModularSection,
   RailTab,
@@ -72,6 +75,13 @@ export const EditorDrawer: React.FC<EditorDrawerProps> = ({
 }) => {
   const store = useResumeStore();
   const { user, isAdmin, logout } = useAuthStore();
+  const {
+    isInstalled,
+    isIosSafari,
+    guideOpen,
+    triggerInstall,
+    closeGuide,
+  } = usePwaInstall();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const getPlainText = (raw: string, runsKey: string) => {
@@ -1809,6 +1819,16 @@ export const EditorDrawer: React.FC<EditorDrawerProps> = ({
                   Admin
                 </Link>
               )}
+              {!isInstalled && (
+                <button
+                  type="button"
+                  onClick={() => void triggerInstall()}
+                  className="w-full py-2 rounded-lg border border-[#334155] bg-[#090D16] hover:border-violet-500/60 text-xs font-medium text-slate-200 hover:text-white flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5 text-violet-400" />
+                  Install App
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -1843,9 +1863,25 @@ export const EditorDrawer: React.FC<EditorDrawerProps> = ({
               <Cloud className="w-3.5 h-3.5" />
               Continue with Google
             </Link>
+            {!isInstalled && (
+              <button
+                type="button"
+                onClick={() => void triggerInstall()}
+                className="w-full py-2 rounded-lg border border-[#334155] bg-[#090D16] hover:border-violet-500/60 text-xs font-medium text-slate-200 hover:text-white flex items-center justify-center gap-1.5 transition-colors"
+              >
+                <Download className="w-3.5 h-3.5 text-violet-400" />
+                Install App
+              </button>
+            )}
           </div>
         )}
       </div>
+
+      <PwaInstallGuideModal
+        open={guideOpen}
+        isIosSafari={isIosSafari}
+        onClose={closeGuide}
+      />
     </div>
   );
 };

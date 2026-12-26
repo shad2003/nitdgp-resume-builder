@@ -6,6 +6,7 @@ import {
   Clock,
   CloudUpload,
   Copy,
+  Download,
   FileText,
   Loader2,
   LogOut,
@@ -18,6 +19,8 @@ import {
 import nitdgpLogo from '../assets/NIT_Durgapur_Logo.png';
 import { isVerifiedUser, useAuthStore } from '../store/useAuthStore';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
+import { usePwaInstall } from '../hooks/usePwaInstall';
+import { PwaInstallGuideModal } from '../components/ui/PwaInstallGuideModal';
 import { useResumeStore } from '../store/useResumeStore';
 import { SAMPLE_RESUME } from '../data/sampleResume';
 import {
@@ -42,10 +45,33 @@ function formatRelative(ms: number): string {
   });
 }
 
+const PWA_BANNER_DISMISS_KEY = 'nitdgp-pwa-banner-dismissed';
+
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
   const { user, isAdmin, loading: authLoading, logout } = useAuthStore();
   const resumeStore = useResumeStore();
+  const { isInstalled, isIosSafari, guideOpen, triggerInstall, closeGuide } =
+    usePwaInstall();
+
+  const [installBannerDismissed, setInstallBannerDismissed] = useState<boolean>(
+    () => {
+      try {
+        return window.localStorage.getItem(PWA_BANNER_DISMISS_KEY) === '1';
+      } catch {
+        return false;
+      }
+    }
+  );
+
+  const dismissInstallBanner = () => {
+    setInstallBannerDismissed(true);
+    try {
+      window.localStorage.setItem(PWA_BANNER_DISMISS_KEY, '1');
+    } catch {
+      // Ignore storage errors
+    }
+  };
 
   const [resumes, setResumes] = useState<CloudResumeMeta[]>([]);
   const [loading, setLoading] = useState(true);
@@ -317,6 +343,45 @@ export const DashboardPage: React.FC = () => {
             New Resume
           </button>
         </div>
+
+        {/* Dismissible PWA Install Banner */}
+        {!isInstalled && !installBannerDismissed && (
+          <div className="rounded-xl border border-[#1E293B] bg-[#0F172A] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-lg bg-violet-600/15 border border-violet-500/30 flex items-center justify-center shrink-0">
+                <Download className="w-4 h-4 text-violet-400" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-xs font-semibold text-white">
+                  Save NITDGP CV to your home screen
+                </h2>
+                <p className="text-[11px] text-slate-400">
+                  Launch straight into your resumes in standalone mode with
+                  instant offline draft access.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+              <button
+                type="button"
+                onClick={() => void triggerInstall()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white transition-colors"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Install App
+              </button>
+              <button
+                type="button"
+                onClick={dismissInstallBanner}
+                aria-label="Dismiss install banner"
+                title="Dismiss"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/70 transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Error Banner */}
         {error && (
@@ -616,6 +681,11 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
       )}
+      <PwaInstallGuideModal
+        open={guideOpen}
+        isIosSafari={isIosSafari}
+        onClose={closeGuide}
+      />
     </div>
   );
 };
