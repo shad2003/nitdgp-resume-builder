@@ -171,6 +171,9 @@ export const BuilderPage: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<RailTab>('content');
   const [studioMode, setStudioMode] = useState<StudioMode>('editor');
+  const [isMobile, setIsMobile] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
   const [renderedPageCount, setRenderedPageCount] = useState(totalPages);
   const [currentPage, setCurrentPage] = useState(1);
   const [zoom, setZoom] = useState(0.84);
@@ -181,6 +184,22 @@ export const BuilderPage: React.FC = () => {
   );
   const autoFittedRef = useRef(false);
 
+  // Track mobile breakpoint (< 768px) cleanly for responsive Editor / Preview split
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    const mq = window.matchMedia('(max-width: 767px)');
+    const sync = () => setIsMobile(mq.matches);
+    sync();
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', sync);
+      return () => mq.removeEventListener('change', sync);
+    }
+    mq.addListener(sync);
+    return () => mq.removeListener(sync);
+  }, []);
+
   const clampDrawerWidth = useCallback((raw: number) => {
     const minW = 320;
     const vw = typeof window !== 'undefined' ? window.innerWidth : 1440;
@@ -190,23 +209,47 @@ export const BuilderPage: React.FC = () => {
 
   const fitZoomToCanvas = useCallback(() => {
     const el = canvasRef.current;
-    if (!el) return;
-    const availableWidth = el.clientWidth - 48;
+    const containerW =
+      el && el.clientWidth > 0
+        ? el.clientWidth
+        : typeof window !== 'undefined'
+          ? window.innerWidth
+          : 794;
+    const pad = containerW < 768 ? 20 : 48;
+    const minZoom = containerW < 768 ? 0.36 : 0.45;
+    const availableWidth = containerW - pad;
     const a4PxWidth = 794;
     if (availableWidth > 0) {
       const fitted = Math.max(
-        0.45,
+        minZoom,
         Math.min(1.05, +(availableWidth / a4PxWidth).toFixed(2))
       );
       setZoom(fitted);
     }
   }, []);
 
+  // Automatically fit the A4 sheet to screen width when switching to Preview on mobile
+  const prevMobileRef = useRef(isMobile);
+  useEffect(() => {
+    const wasMobile = prevMobileRef.current;
+    prevMobileRef.current = isMobile;
+    if (isMobile && studioMode === 'preview') {
+      const id = window.requestAnimationFrame(() => {
+        fitZoomToCanvas();
+      });
+      return () => window.cancelAnimationFrame(id);
+    }
+    if (wasMobile && !isMobile) {
+      setZoom(0.84);
+    }
+  }, [isMobile, studioMode, fitZoomToCanvas]);
+
   useEffect(() => subscribeLinkPopover(setLinkPopover), []);
 
-  // Re-clamp drawerWidth on viewport resize
+  // Re-clamp drawerWidth on desktop viewport resize only (never overwrite saved desktop width on mobile)
   useEffect(() => {
     const onResize = () => {
+      if (window.innerWidth < 768) return;
       const clamped = clampDrawerWidth(drawerWidth);
       if (clamped !== drawerWidth) {
         setDrawerWidth(clamped);
@@ -335,9 +378,16 @@ export const BuilderPage: React.FC = () => {
 
   const handleExportPdf = useCallback(() => {
     requireAuth(() => {
+      if (isMobile && studioMode === 'editor') {
+        setStudioMode('preview');
+        window.setTimeout(() => {
+          window.print();
+        }, 220);
+        return;
+      }
       window.print();
     });
-  }, [requireAuth]);
+  }, [requireAuth, isMobile, studioMode]);
 
   // Guard Ctrl/Cmd+P shortcut so guests/unverified users see Sign-In modal instead of window.print()
   useEffect(() => {
@@ -408,14 +458,14 @@ export const BuilderPage: React.FC = () => {
   }
 
   return (
-    <div className="print-shell h-screen w-screen overflow-hidden flex flex-col bg-[#0B1020] text-slate-100">
+    <div className="print-shell h-[100dvh] w-full max-w-full overflow-hidden flex flex-col bg-[#0B1020] text-slate-100">
       {/* Top Studio Bar */}
-      <header className="no-print h-13 shrink-0 bg-[#0F172A] border-b border-[#1E293B] px-3 flex items-center justify-between gap-2 z-20">
+      <header className="no-print h-13 shrink-0 bg-[#0F172A] border-b border-[#1E293B] px-2 sm:px-3 flex items-center justify-between gap-1.5 sm:gap-2 z-20 overflow-hidden">
         {/* Left: Back link + App title */}
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
           <Link
             to={user ? '/dashboard' : '/'}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800/80 border border-transparent hover:border-[#1E293B] transition-colors shrink-0"
+            className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800/80 border border-transparent hover:border-[#1E293B] transition-colors shrink-0"
             title={user ? 'Back to Cloud Resumes' : 'Back to Landing Page'}
           >
             {user ? (
@@ -428,11 +478,12 @@ export const BuilderPage: React.FC = () => {
             </span>
           </Link>
 
-          <div className="h-5 w-px bg-[#1E293B] shrink-0" />
+          <div className="hidden sm:block h-5 w-px bg-[#1E293B] shrink-0" />
 
-          <div className="min-w-0">
-            <h1 className="text-sm font-semibold text-white truncate leading-tight">
-              NIT DGP Resume Builder
+          <div className="min-w-0 hidden min-[440px]:block">
+            <h1 className="text-xs sm:text-sm font-semibold text-white truncate leading-tight">
+              <span className="hidden sm:inline">NIT DGP Resume Builder</span>
+              <span className="sm:hidden">CV Studio</span>
             </h1>
             <p className="text-[10px] text-slate-400 hidden sm:block leading-tight">
               Auto-Paginated A4 Studio
@@ -441,31 +492,31 @@ export const BuilderPage: React.FC = () => {
         </div>
 
         {/* Center: Mode Toggle + Undo/Redo placeholders + Page counter + Add Page */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <div className="flex items-center bg-[#090D16] border border-[#1E293B] rounded-lg p-0.5">
             <button
               type="button"
               onClick={() => setStudioMode('editor')}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+              className={`inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-medium transition-colors ${
                 studioMode === 'editor'
                   ? 'bg-violet-600 text-white'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
               <PenLine className="w-3 h-3" />
-              Editor
+              <span className="hidden min-[380px]:inline">Editor</span>
             </button>
             <button
               type="button"
               onClick={() => setStudioMode('preview')}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+              className={`inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-medium transition-colors ${
                 studioMode === 'preview'
                   ? 'bg-violet-600 text-white'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
               <Eye className="w-3 h-3" />
-              Preview
+              <span className="hidden min-[380px]:inline">Preview</span>
             </button>
           </div>
 
@@ -516,24 +567,29 @@ export const BuilderPage: React.FC = () => {
           </div>
 
           {/* Live Auto-Paginated Page Counter (1 / N) */}
-          <div className="flex items-center bg-[#090D16] border border-[#1E293B] rounded-lg px-1 py-0.5 gap-0.5">
+          <div className="flex items-center bg-[#090D16] border border-[#1E293B] rounded-lg px-0.5 sm:px-1 py-0.5 gap-0.5">
             <button
               type="button"
               disabled={currentPage <= 1}
               onClick={() => jumpToPage(currentPage - 1)}
-              className="p-1 text-slate-400 hover:text-white disabled:opacity-30 transition-colors"
+              className="hidden sm:inline-flex p-1 text-slate-400 hover:text-white disabled:opacity-30 transition-colors"
               title="Previous page"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
-            <span className="text-[11px] font-mono text-slate-200 px-1.5 select-none">
-              {currentPage} / {renderedPageCount}
+            <span className="text-[11px] font-mono text-slate-200 px-1.5 select-none whitespace-nowrap">
+              <span className="hidden sm:inline">
+                {currentPage} / {renderedPageCount}
+              </span>
+              <span className="sm:hidden">
+                {currentPage}/{renderedPageCount}
+              </span>
             </span>
             <button
               type="button"
               disabled={currentPage >= renderedPageCount}
               onClick={() => jumpToPage(currentPage + 1)}
-              className="p-1 text-slate-400 hover:text-white disabled:opacity-30 transition-colors"
+              className="hidden sm:inline-flex p-1 text-slate-400 hover:text-white disabled:opacity-30 transition-colors"
               title="Next page"
             >
               <ChevronRight className="w-3.5 h-3.5" />
@@ -543,15 +599,16 @@ export const BuilderPage: React.FC = () => {
           <button
             type="button"
             onClick={handleAddPage}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#334155] bg-[#0B1020] hover:border-violet-500/70 hover:text-white text-xs font-medium text-slate-200 transition-colors"
+            title="Add page"
+            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#334155] bg-[#0B1020] hover:border-violet-500/70 hover:text-white text-xs font-medium text-slate-200 transition-colors"
           >
             <FilePlus2 className="w-3.5 h-3.5 text-violet-400" />
-            <span className="hidden sm:inline">Add Page</span>
+            <span>Add Page</span>
           </button>
         </div>
 
         {/* Right: Theme Toggle + Sync Status + Export PDF */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <ThemeToggle />
           {user && activeResumeId ? (
             syncStatus === 'saving' ? (
@@ -593,22 +650,23 @@ export const BuilderPage: React.FC = () => {
           <button
             type="button"
             onClick={handleExportPdf}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white transition-colors shadow-md shadow-violet-950/50"
+            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white transition-colors shadow-md shadow-violet-950/50 whitespace-nowrap"
             title="Opens print dialog — choose Save as PDF (A4, no margins)"
           >
-            <Printer className="w-3.5 h-3.5" />
-            Export PDF
+            <Printer className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden sm:inline">Export PDF</span>
+            <span className="sm:hidden">Export</span>
           </button>
         </div>
       </header>
 
       {/* Main Studio Body */}
-      <div className="print-body flex-1 min-h-0 flex overflow-hidden">
-        {/* Far-Left Icon Rail (#090D16) */}
+      <div className="print-body flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
+        {/* Desktop Far-Left Icon Rail (#090D16) */}
         {studioMode === 'editor' && (
           <nav
             aria-label="Studio navigation"
-            className="no-print w-[68px] shrink-0 bg-[#090D16] border-r border-[#1E293B] flex flex-col items-center py-3 gap-1.5"
+            className="no-print hidden md:flex w-[68px] shrink-0 bg-[#090D16] border-r border-[#1E293B] flex-col items-center py-3 gap-1.5"
           >
             {RAIL_ITEMS.map(({ id, label, icon: Icon }) => {
               const active = activeTab === id;
@@ -633,12 +691,14 @@ export const BuilderPage: React.FC = () => {
           </nav>
         )}
 
-        {/* Left Editor Drawer (#0F172A) + Draggable Split-Pane Resizer */}
+        {/* Editor Drawer (#0F172A) + Desktop Draggable Split-Pane Resizer */}
         {studioMode === 'editor' && (
           <>
             <aside
-              className="no-print shrink-0 bg-[#0F172A] flex flex-col overflow-hidden"
-              style={{ width: `${clampDrawerWidth(drawerWidth)}px` }}
+              className="no-print flex-1 min-h-0 w-full md:flex-none md:w-auto shrink-0 bg-[#0F172A] flex flex-col overflow-hidden"
+              style={
+                isMobile ? undefined : { width: `${clampDrawerWidth(drawerWidth)}px` }
+              }
             >
               <EditorDrawer
                 activeTab={activeTab}
@@ -656,7 +716,7 @@ export const BuilderPage: React.FC = () => {
               onPointerDown={handleStartResize}
               onDoubleClick={() => setDrawerWidth(DEFAULT_DRAWER_WIDTH)}
               title="Drag to resize • Double-click to reset width"
-              className={`no-print w-[6px] shrink-0 cursor-col-resize relative transition-colors ${
+              className={`no-print hidden md:block w-[6px] shrink-0 cursor-col-resize relative transition-colors ${
                 isResizing
                   ? 'bg-violet-500'
                   : 'bg-[#1E293B]/80 hover:bg-violet-500/75'
@@ -665,13 +725,15 @@ export const BuilderPage: React.FC = () => {
           </>
         )}
 
-        {/* Right Auto-Paginated Multi-Page A4 Canvas (#0B1020) */}
+        {/* Auto-Paginated Multi-Page A4 Canvas (#0B1020) — hidden on mobile Editor mode so form gets 100% width */}
         <main
           ref={canvasRef}
-          className="print-canvas flex-1 min-w-0 bg-[#0B1020] overflow-auto studio-scroll relative"
+          className={`print-canvas flex-1 min-w-0 min-h-0 bg-[#0B1020] overflow-auto studio-scroll relative ${
+            studioMode === 'editor' ? 'hidden md:block' : 'block'
+          }`}
         >
-          {/* Floating zoom pill (bottom-right corner so header is never obscured) */}
-          <div className="no-print fixed bottom-5 right-6 z-20">
+          {/* Desktop floating zoom pill (hidden on mobile Editor, compact on mobile Preview) */}
+          <div className="no-print hidden md:block fixed bottom-5 right-6 z-20">
             <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#0F172A]/95 border border-[#1E293B] backdrop-blur-md shadow-xl text-xs">
               <button
                 type="button"
@@ -712,12 +774,65 @@ export const BuilderPage: React.FC = () => {
             </div>
           </div>
 
+          {/* Mobile Preview floating "Edit CV" bar (returns straight to editing + quick zoom) */}
+          {studioMode === 'preview' && (
+            <div className="no-print md:hidden fixed bottom-4 inset-x-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
+              <button
+                type="button"
+                onClick={() => setStudioMode('editor')}
+                className="pointer-events-auto inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white shadow-xl shadow-violet-950/50 transition-colors"
+              >
+                <PenLine className="w-3.5 h-3.5" />
+                Edit CV
+              </button>
+
+              <div className="pointer-events-auto inline-flex items-center gap-1 px-2 py-1.5 rounded-full bg-[#0F172A]/95 border border-[#1E293B] backdrop-blur-md shadow-xl text-xs">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setZoom((z) => Math.max(0.36, +(z - 0.08).toFixed(2)))
+                  }
+                  className="p-1 text-slate-400 hover:text-white"
+                  aria-label="Zoom out"
+                >
+                  <ZoomOut className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={fitZoomToCanvas}
+                  className="px-1.5 text-[11px] font-medium text-violet-300"
+                >
+                  Fit
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setZoom((z) => Math.min(1.2, +(z + 0.08).toFixed(2)))
+                  }
+                  className="p-1 text-slate-400 hover:text-white"
+                  aria-label="Zoom in"
+                >
+                  <ZoomIn className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Scaled A4 Page Stack */}
-          <div className="print-stack-outer w-fit mx-auto py-6 pb-16 px-6">
+          <div
+            className="print-stack-outer w-fit mx-auto py-4 sm:py-6 pb-24 sm:pb-16 px-2.5 sm:px-6 overflow-x-visible"
+            style={
+              isMobile
+                ? { width: `${Math.round(794 * zoom) + 20}px` }
+                : undefined
+            }
+          >
             <div
-              className="print-zoom-wrapper flex flex-col items-center gap-8 origin-top transition-transform duration-150"
+              className="print-zoom-wrapper flex flex-col items-center gap-6 sm:gap-8 transition-transform duration-150"
               style={{
                 transform: `scale(${zoom})`,
+                transformOrigin: isMobile ? 'top left' : 'top center',
+                width: isMobile ? '794px' : undefined,
                 marginBottom: `${(zoom - 1) * (renderedPageCount * 1160)}px`,
               }}
             >
@@ -730,6 +845,56 @@ export const BuilderPage: React.FC = () => {
             </div>
           </div>
         </main>
+
+        {/* Mobile Sticky Quick-Action Strip + Bottom Navigation Bar (< 768px) */}
+        {studioMode === 'editor' && (
+          <div className="no-print md:hidden shrink-0 bg-[#090D16] border-t border-[#1E293B] z-20">
+            <div className="flex items-center gap-2 px-3 py-2 border-b border-[#1E293B] bg-[#0F172A]">
+              <button
+                type="button"
+                onClick={() => setStudioMode('preview')}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-lg border border-[#334155] bg-[#090D16] text-xs font-semibold text-slate-200 transition-colors"
+              >
+                <Eye className="w-3.5 h-3.5 text-violet-400" />
+                Preview CV
+              </button>
+              <button
+                type="button"
+                onClick={handleExportPdf}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white transition-colors"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                Export PDF
+              </button>
+            </div>
+
+            <nav
+              aria-label="Mobile studio navigation"
+              className="grid grid-cols-4 px-1 pt-1 pb-[max(0.35rem,env(safe-area-inset-bottom))]"
+            >
+              {RAIL_ITEMS.map(({ id, label, icon: Icon }) => {
+                const active = activeTab === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setActiveTab(id)}
+                    className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg transition-colors ${
+                      active
+                        ? 'text-violet-300 bg-violet-600/15'
+                        : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" />
+                    <span className="text-[10px] font-medium leading-tight">
+                      {label.split(' ')[0]}
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+        )}
       </div>
 
       {/* Lightweight Photo Adjuster Modal (hidden by default) */}

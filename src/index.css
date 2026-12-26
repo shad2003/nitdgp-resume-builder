@@ -265,6 +265,20 @@ html.light .studio-textarea {
   }
 }
 
+/* Mobile ergonomics (< 768px): prevent sideways shift & unwanted iOS auto-zoom on form focus */
+@media screen and (max-width: 767px) {
+  .print-shell {
+    overflow-x: hidden;
+  }
+
+  aside.no-print input:not([type='range']):not([type='checkbox']):not([type='file']),
+  aside.no-print textarea,
+  aside.no-print select {
+    font-size: 16px !important;
+    line-height: 1.4 !important;
+  }
+}
+
 /* A4 Paper Sheet — strict 210mm x 297mm with reserved footer clearance & zero clipping */
 .a4-sheet {
   width: 210mm;
