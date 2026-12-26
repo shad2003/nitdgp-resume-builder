@@ -18,8 +18,10 @@ import {
   RefreshCw,
   ShieldAlert,
   SlidersHorizontal,
+  Sparkles,
   Undo2,
   UserCircle2,
+  X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -81,7 +83,23 @@ export const BuilderPage: React.FC = () => {
   >('idle');
   const [cloudLoadError, setCloudLoadError] = useState<string | null>(null);
   const [authGateOpen, setAuthGateOpen] = useState(false);
+  const [showImportBanner, setShowImportBanner] = useState<boolean>(() => {
+    try {
+      return window.sessionStorage.getItem('nitdgp-resume-imported') === '1';
+    } catch {
+      return false;
+    }
+  });
   const pendingActionRef = useRef<(() => void) | null>(null);
+
+  const dismissImportBanner = useCallback(() => {
+    setShowImportBanner(false);
+    try {
+      window.sessionStorage.removeItem('nitdgp-resume-imported');
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
 
   const requireAuth = useCallback(
     (action: () => void) => {
@@ -659,6 +677,30 @@ export const BuilderPage: React.FC = () => {
           </button>
         </div>
       </header>
+
+      {/* Dismissible AI Import Review Banner (never printed) */}
+      {showImportBanner && (
+        <div
+          role="status"
+          className="no-print shrink-0 bg-violet-600/15 border-b border-violet-500/35 px-3 py-2 flex items-center justify-between gap-2 text-xs text-violet-200"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <Sparkles className="w-3.5 h-3.5 text-violet-400 shrink-0" />
+            <span className="truncate">
+              Imported from your resume — please review dates, links, and
+              formatting before exporting.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={dismissImportBanner}
+            aria-label="Dismiss import notice"
+            className="p-0.5 rounded text-violet-300 hover:text-white shrink-0 cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* Main Studio Body */}
       <div className="print-body flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">

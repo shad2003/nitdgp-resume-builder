@@ -23,6 +23,8 @@ import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 import { PwaInstallGuideModal } from '../components/ui/PwaInstallGuideModal';
 import { FeedbackModal } from '../components/FeedbackModal';
+import { UploadResumeDropzone } from '../components/UploadResumeDropzone';
+import { ResumeDocument } from '../types/resume';
 import { useResumeStore } from '../store/useResumeStore';
 import { SAMPLE_RESUME } from '../data/sampleResume';
 import {
@@ -136,6 +138,25 @@ export const DashboardPage: React.FC = () => {
       title: item.title,
     });
     navigate(`/builder?resumeId=${encodeURIComponent(item.id)}`);
+  };
+
+  const handleImportedResume = async (result: {
+    title: string;
+    doc: ResumeDocument;
+  }) => {
+    if (!user) return;
+    setError(null);
+    const chosenTitle = newTitle.trim() || result.title || 'Imported Resume';
+    const created = await createCloudResume(user.uid, chosenTitle, result.doc);
+    setResumes((prev) => [created, ...prev]);
+    setNewTitle('');
+    setShowCreateModal(false);
+    try {
+      window.sessionStorage.setItem('nitdgp-resume-imported', '1');
+    } catch {
+      // Ignore storage errors
+    }
+    handleOpenResume(created);
   };
 
   const handleCreate = async (source: 'template' | 'draft') => {
@@ -396,6 +417,14 @@ export const DashboardPage: React.FC = () => {
           </div>
         )}
 
+        {/* Upload Existing Resume (PDF/DOCX) Auto-Fill Card */}
+        <section className="rounded-2xl border border-[#1E293B] bg-[#0F172A] p-4 shadow-sm">
+          <UploadResumeDropzone
+            onParsed={handleImportedResume}
+            onCancelOrBlank={() => void handleCreate('template')}
+          />
+        </section>
+
         {/* Error Banner */}
         {error && (
           <div className="flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
@@ -598,7 +627,7 @@ export const DashboardPage: React.FC = () => {
           onClick={() => setShowCreateModal(false)}
         >
           <div
-            className="w-full max-w-sm rounded-2xl border border-[#334155] bg-[#0F172A] shadow-2xl p-5 space-y-4"
+            className="w-full max-w-md rounded-2xl border border-[#334155] bg-[#0F172A] shadow-2xl p-5 space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -627,7 +656,21 @@ export const DashboardPage: React.FC = () => {
               />
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-3">
+              <UploadResumeDropzone
+                compact
+                onParsed={handleImportedResume}
+                onCancelOrBlank={() => void handleCreate('template')}
+              />
+
+              <div className="flex items-center gap-2">
+                <div className="flex-1 h-px bg-[#1E293B]" />
+                <span className="text-[10px] uppercase tracking-wider text-slate-500">
+                  or start from
+                </span>
+                <div className="flex-1 h-px bg-[#1E293B]" />
+              </div>
+
               <button
                 type="button"
                 disabled={creating}
