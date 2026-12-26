@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   Check,
@@ -24,6 +24,7 @@ import { usePwaInstall } from '../hooks/usePwaInstall';
 import { PwaInstallGuideModal } from '../components/ui/PwaInstallGuideModal';
 import { FeedbackModal } from '../components/FeedbackModal';
 import { UploadResumeDropzone } from '../components/UploadResumeDropzone';
+import { consumePendingResumeFile } from '../lib/pendingResumeUpload';
 import { ResumeDocument } from '../types/resume';
 import { useResumeStore } from '../store/useResumeStore';
 import { SAMPLE_RESUME } from '../data/sampleResume';
@@ -53,6 +54,7 @@ const PWA_BANNER_DISMISS_KEY = 'nitdgp-pwa-banner-dismissed';
 
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user, isAdmin, loading: authLoading, logout } = useAuthStore();
   const resumeStore = useResumeStore();
   const { isInstalled, isIosSafari, guideOpen, triggerInstall, closeGuide } =
@@ -94,6 +96,22 @@ export const DashboardPage: React.FC = () => {
   // Create menu modal
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newTitle, setNewTitle] = useState('');
+  const [queuedImportFile, setQueuedImportFile] = useState<File | null>(null);
+
+  // Auto-open upload/create modal when arriving via /dashboard?import=1 from `/`
+  useEffect(() => {
+    if (authLoading || !isVerifiedUser(user)) return;
+    if (searchParams.get('import') !== '1') return;
+
+    const pending = consumePendingResumeFile();
+    if (pending) {
+      setQueuedImportFile(pending);
+    }
+    setShowCreateModal(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete('import');
+    setSearchParams(next, { replace: true });
+  }, [authLoading, user, searchParams, setSearchParams]);
 
   // Guard: redirect unsigned users to /login?redirect=/dashboard
   useEffect(() => {
@@ -659,6 +677,8 @@ export const DashboardPage: React.FC = () => {
             <div className="space-y-3">
               <UploadResumeDropzone
                 compact
+                initialFile={queuedImportFile}
+                onInitialFileConsumed={() => setQueuedImportFile(null)}
                 onParsed={handleImportedResume}
                 onCancelOrBlank={() => void handleCreate('template')}
               />

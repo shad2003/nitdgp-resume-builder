@@ -1,11 +1,12 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React, { useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   CheckCircle2,
   Cloud,
   Download,
   FileStack,
+  FileUp,
   HelpCircle,
   LayoutGrid,
   Layers,
@@ -14,11 +15,13 @@ import {
   Sparkles,
 } from 'lucide-react';
 import nitdgpLogo from '../assets/NIT_Durgapur_Logo.png';
-import { useAuthStore } from '../store/useAuthStore';
+import { isVerifiedUser, useAuthStore } from '../store/useAuthStore';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 import { PwaInstallGuideModal } from '../components/ui/PwaInstallGuideModal';
 import { FeedbackModal } from '../components/FeedbackModal';
+import { AuthGateModal } from '../components/auth/AuthGateModal';
+import { setPendingResumeFile } from '../lib/pendingResumeUpload';
 
 const FEATURES = [
   {
@@ -85,10 +88,25 @@ const FAQS = [
 ];
 
 export const LandingPage: React.FC = () => {
+  const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const { isInstalled, isIosSafari, guideOpen, triggerInstall, closeGuide } =
     usePwaInstall();
-  const [feedbackOpen, setFeedbackOpen] = React.useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [uploadAuthOpen, setUploadAuthOpen] = useState(false);
+  const heroUploadRef = useRef<HTMLInputElement>(null);
+
+  const handleHeroUploadPick = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setPendingResumeFile(file);
+    if (isVerifiedUser(useAuthStore.getState().user)) {
+      navigate('/dashboard?import=1');
+    } else {
+      setUploadAuthOpen(true);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#090D16] text-slate-100 flex flex-col">
@@ -177,28 +195,50 @@ export const LandingPage: React.FC = () => {
                 format—then export a crisp PDF ready for TnP.
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+              <input
+                ref={heroUploadRef}
+                type="file"
+                accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                onChange={handleHeroUploadPick}
+                className="hidden"
+              />
+
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
                 <Link
                   to="/builder"
-                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-sm font-semibold text-white transition-all shadow-xl shadow-violet-950/60"
+                  className="inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3 sm:py-3.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-sm font-semibold text-white transition-all shadow-xl shadow-violet-950/60 whitespace-nowrap"
                 >
                   Start Building — Free
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="w-4 h-4 shrink-0" />
                 </Link>
+                <button
+                  type="button"
+                  onClick={() => heroUploadRef.current?.click()}
+                  title="Upload a text-based .pdf or .docx resume to auto-fill"
+                  className="inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-3 sm:py-3.5 rounded-xl border border-[#334155] bg-[#0F172A] hover:border-violet-500/60 text-sm font-semibold text-slate-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <FileUp className="w-4 h-4 text-violet-400 shrink-0" />
+                  Upload Resume
+                </button>
                 {!isInstalled && (
                   <button
                     type="button"
                     onClick={() => void triggerInstall()}
-                    className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl border border-[#334155] bg-[#0F172A] hover:border-violet-500/60 text-sm font-semibold text-slate-200 hover:text-white transition-colors cursor-pointer"
+                    className="inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-3 sm:py-3.5 rounded-xl border border-[#334155] bg-[#0F172A] hover:border-violet-500/60 text-sm font-semibold text-slate-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
                   >
-                    <Download className="w-4 h-4 text-violet-400" />
+                    <Download className="w-4 h-4 text-violet-400 shrink-0" />
                     Install App
                   </button>
                 )}
               </div>
-              <p className="text-xs font-medium text-slate-400">
-                Official A4 &amp; TnP Layout • No Watermarks • Instant PDF Export
-              </p>
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-slate-300">
+                  Already have a CV? Upload PDF/DOCX to auto-fill.
+                </p>
+                <p className="text-xs font-medium text-slate-400">
+                  Official A4 &amp; TnP Layout • No Watermarks • Instant PDF Export
+                </p>
+              </div>
 
               {/* Quick mobile auth link */}
               <div className="sm:hidden pt-1">
@@ -477,6 +517,20 @@ export const LandingPage: React.FC = () => {
       <FeedbackModal
         open={feedbackOpen}
         onClose={() => setFeedbackOpen(false)}
+      />
+
+      <AuthGateModal
+        open={uploadAuthOpen}
+        title="Sign in with Google to auto-fill your resume"
+        description="Your selected PDF/DOCX is ready. Sign in with Google to extract its sections and open your new NIT Durgapur CV draft."
+        onClose={() => {
+          setPendingResumeFile(null);
+          setUploadAuthOpen(false);
+        }}
+        onAuthenticated={() => {
+          setUploadAuthOpen(false);
+          navigate('/dashboard?import=1');
+        }}
       />
     </div>
   );

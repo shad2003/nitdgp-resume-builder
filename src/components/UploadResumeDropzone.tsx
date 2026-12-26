@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   FileUp,
@@ -29,16 +29,21 @@ interface UploadResumeDropzoneProps {
   onParsed: (result: { title: string; doc: ResumeDocument }) => Promise<void> | void;
   onCancelOrBlank?: () => void;
   compact?: boolean;
+  initialFile?: File | null;
+  onInitialFileConsumed?: () => void;
 }
 
 export const UploadResumeDropzone: React.FC<UploadResumeDropzoneProps> = ({
   onParsed,
   onCancelOrBlank,
   compact = false,
+  initialFile = null,
+  onInitialFileConsumed,
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const cancelledRef = useRef(false);
+  const consumedInitialRef = useRef<File | null>(null);
 
   const [stage, setStage] = useState<ImportProgressStage>('idle');
   const [error, setError] = useState<string | null>(null);
@@ -129,6 +134,14 @@ export const UploadResumeDropzone: React.FC<UploadResumeDropzoneProps> = ({
     const file = e.dataTransfer.files?.[0];
     if (file) void processFile(file);
   };
+
+  // Auto-process a file handed off from `/` after Google Sign-In (once only)
+  useEffect(() => {
+    if (!initialFile || consumedInitialRef.current === initialFile) return;
+    consumedInitialRef.current = initialFile;
+    onInitialFileConsumed?.();
+    void processFile(initialFile);
+  });
 
   return (
     <div className="space-y-2">
@@ -255,10 +268,6 @@ export const UploadResumeDropzone: React.FC<UploadResumeDropzoneProps> = ({
           </button>
         </div>
       )}
-
-      <p className="text-[10.5px] text-slate-500 px-0.5">
-        Parsed via AI to auto-fill fields. Avoid uploading sensitive IDs.
-      </p>
     </div>
   );
 };
